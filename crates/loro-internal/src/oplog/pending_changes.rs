@@ -297,37 +297,37 @@ mod test {
     }
 
     // Change cannot be merged now
-    // #[test]
-    // fn pending_changes_may_deps_merged_change() {
-    //     // a:  (a1 <-- a2 <-- a3) <-- a4       a1~a3 is a merged change
-    //     //                \         /
-    //     // b:                b1
-    //     let a = LoroDoc::new();
-    //     a.set_peer_id(1);
-    //     let b = LoroDoc::new();
-    //     b.set_peer_id(2);
-    //     let c = LoroDoc::new();
-    //     c.set_peer_id(3);
-    //     let text_a = a.get_text("text");
-    //     let text_b = b.get_text("text");
-    //     a.with_txn(|txn| text_a.insert(txn, 0, "a")).unwrap();
-    //     a.with_txn(|txn| text_a.insert(txn, 1, "b")).unwrap();
-    //     let version_a12 = a.oplog_vv();
-    //     let updates_a12 = a.export(ExportMode::Snapshot);
-    //     a.with_txn(|txn| text_a.insert(txn, 2, "c")).unwrap();
-    //     let updates_a123 = a.export(ExportMode::Snapshot);
-    //     b.import(&updates_a12).unwrap();
-    //     b.with_txn(|txn| text_b.insert(txn, 2, "d")).unwrap();
-    //     let update_b1 = b.export(ExportMode::updates(&version_a12)).unwrap();
-    //     a.import(&update_b1).unwrap();
-    //     let version_a123_b1 = a.oplog_vv();
-    //     a.with_txn(|txn| text_a.insert(txn, 4, "e")).unwrap();
-    //     let update_a4 = a.export(ExportMode::updates(&version_a123_b1)).unwrap();
-    //     c.import(&update_b1).unwrap();
-    //     assert_eq!(c.get_deep_value().to_json(), "{\"text\":\"\"}");
-    //     c.import(&update_a4).unwrap();
-    //     assert_eq!(c.get_deep_value().to_json(), "{\"text\":\"\"}");
-    //     c.import(&updates_a123).unwrap();
-    //     assert_eq!(c.get_deep_value(), a.get_deep_value());
-    // }
+    #[test]
+    fn pending_changes_may_deps_merged_change() {
+        // a:  (a1 <-- a2 <-- a3) <-- a4       a1~a3 is a merged change
+        //                \         /
+        // b:                b1
+        let a = LoroDoc::new_auto_commit();
+        a.set_peer_id(1).unwrap();
+        let b = LoroDoc::new_auto_commit();
+        b.set_peer_id(2).unwrap();
+        let c = LoroDoc::new_auto_commit();
+        c.set_peer_id(3).unwrap();
+        let text_a = a.get_text("text");
+        let text_b = b.get_text("text");
+        text_a.insert(0, "a", PosType::Unicode).unwrap();
+        text_a.insert(1, "b", PosType::Unicode).unwrap();
+        let version_a12 = a.oplog_vv();
+        let updates_a12 = a.export(ExportMode::Snapshot).unwrap();
+        text_a.insert(2, "c", PosType::Unicode).unwrap();
+        let updates_a123 = a.export(ExportMode::Snapshot).unwrap();
+        b.import(&updates_a12).unwrap();
+        text_b.insert(2, "d", PosType::Unicode).unwrap();
+        let update_b1 = b.export(ExportMode::updates(&version_a12)).unwrap();
+        a.import(&update_b1).unwrap();
+        let version_a123_b1 = a.oplog_vv();
+        text_a.insert(4, "e", PosType::Unicode).unwrap();
+        let update_a4 = a.export(ExportMode::updates(&version_a123_b1)).unwrap();
+        c.import(&update_b1).unwrap();
+        assert_eq!(c.get_deep_value().to_json(), "{\"text\":\"\"}");
+        c.import(&update_a4).unwrap();
+        assert_eq!(c.get_deep_value().to_json(), "{\"text\":\"\"}");
+        c.import(&updates_a123).unwrap();
+        assert_eq!(c.get_deep_value(), a.get_deep_value());
+    }
 }
